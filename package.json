@@ -1,0 +1,34 @@
+{
+  "name": "videocall-client",
+  "version": "0.1.0",
+  "description": "Electron WebRTC video call client",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win"
+  },
+  "keywords": [
+    "electron",
+    "webrtc",
+    "video",
+    "chat",
+    "ws"
+  ],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "electron": "^40.4.1",
+    "ws": "^8.19.0"
+  },
+  "devDependencies": {
+    "electron-builder": "^26.7.0"
+  },
+  "build": {
+    "appId": "com.yourname.videocall",
+    "productName": "Video Call Client",
+    "win": {
+      "target": "nsis"
+    }
+  }
+}

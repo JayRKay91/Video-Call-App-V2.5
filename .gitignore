@@ -1,0 +1,52 @@
+# ---- dependencies ----
+node_modules/
+
+# ---- logs ----
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
+
+# ---- env / secrets ----
+.env
+.env.*
+*.local
+
+# ---- build / packaging outputs (Electron common) ----
+dist/
+build/
+out/
+release/
+releases/
+*.exe
+*.msi
+*.dmg
+*.AppImage
+*.deb
+*.rpm
+*.snap
+*.zip
+
+# ---- caches ----
+.cache/
+.parcel-cache/
+.eslintcache
+
+# ---- coverage ----
+coverage/
+
+# ---- editor / IDE ----
+.vscode/
+.idea/
+
+# ---- OS junk ----
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# ---- Electron runtime artifacts ----
+*.pid
+*.seed
+*.lock

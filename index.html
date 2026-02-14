@@ -1,0 +1,222 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Video Call Client</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; }
+    header { padding: 10px; display: flex; gap: 8px; align-items: center; border-bottom: 1px solid #ddd; flex-wrap: wrap; }
+
+    /* Layout */
+    #content { display: grid; grid-template-columns: 420px 1fr; gap: 12px; padding: 12px; }
+    .card { border: 1px solid #ddd; border-radius: 10px; padding: 10px; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+    label { font-size: 12px; color: #333; }
+    select, input, button { padding: 8px; }
+    .pill { padding: 4px 10px; border-radius: 999px; background: #eee; display: inline-block; }
+    .muted { color: #666; font-size: 12px; }
+    .spacer { height: 8px; }
+
+    video { width: 100%; background: #000; border-radius: 10px; }
+
+    /* Call area: stage + tray */
+    #callArea { display: flex; flex-direction: column; gap: 10px; }
+
+    #stageWrap { position: relative; }
+    #stageVideo { width: 100%; height: 520px; object-fit: contain; background: #000; border-radius: 12px; }
+
+    #stageOverlay {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none; /* allow clicks to pass through except buttons */
+    }
+
+    #stageLabel {
+      pointer-events: none;
+      background: rgba(255,255,255,0.85);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+
+    #stageButtons {
+      pointer-events: auto;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* Tray */
+    #tray {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 6px 2px;
+    }
+
+    .tile {
+      min-width: 220px;
+      max-width: 220px;
+      border: 1px solid #ddd;
+      border-radius: 12px;
+      padding: 8px;
+      cursor: pointer;
+      background: #fff;
+    }
+
+    .tileHeader {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .tileName {
+      font-size: 12px;
+      background: #eee;
+      padding: 4px 10px;
+      border-radius: 999px;
+      display: inline-block;
+      max-width: 160px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .tile video {
+      width: 100%;
+      height: 120px;
+      object-fit: cover;
+      border-radius: 10px;
+      background: #000;
+    }
+
+    .tileActive {
+      outline: 3px solid #bbb;
+    }
+
+    /* Backward compatibility: old grid (kept but unused now) */
+    #videos { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <span class="pill">Server</span>
+    <input id="serverUrl" style="width:420px" value="ws://localhost:8080" />
+    <span class="pill">Room</span>
+    <input id="room" value="testroom" />
+    <span class="pill">Name</span>
+    <input id="name" value="Jordan" />
+    <button id="joinBtn">Join Room</button>
+    <button id="leaveBtn" disabled>Leave</button>
+    <span id="status" class="pill">disconnected</span>
+  </header>
+
+  <div id="content">
+    <!-- LEFT: Device Test / Setup -->
+    <div class="card" id="deviceTestCard">
+      <div class="row" style="justify-content: space-between;">
+        <div class="pill">Device Test</div>
+        <button id="refreshDevicesBtn">Refresh Devices</button>
+      </div>
+
+      <div class="spacer"></div>
+
+      <label for="cameraSelect">Camera</label>
+      <select id="cameraSelect" style="width:100%"></select>
+
+      <div class="spacer"></div>
+
+      <label for="micSelect">Microphone</label>
+      <select id="micSelect" style="width:100%"></select>
+
+      <div class="spacer"></div>
+
+      <label for="speakerSelect">Speaker (output)</label>
+      <select id="speakerSelect" style="width:100%"></select>
+      <div class="muted">Note: speaker selection only works in Chromium/Electron for some devices.</div>
+
+      <div class="spacer"></div>
+
+      <div class="row">
+        <button id="startTestBtn">Start Test</button>
+        <button id="stopTestBtn" disabled>Stop Test</button>
+        <button id="testSpeakerBtn">Test Speaker</button>
+        <span id="testStatus" class="pill">idle</span>
+      </div>
+
+      <div class="spacer"></div>
+
+      <div>
+        <div class="pill">Preview</div>
+        <video id="testVideo" autoplay playsinline muted></video>
+      </div>
+
+      <div class="spacer"></div>
+
+      <div>
+        <div class="pill">Mic Level</div>
+        <meter id="micLevel" min="0" max="1" value="0" style="width:100%; height:18px;"></meter>
+        <div class="muted">Speak normally — the bar should move.</div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Call area -->
+    <div class="card">
+      <div class="row" style="justify-content: space-between;">
+        <div class="pill">Call</div>
+        <div class="row">
+          <span class="muted">Click a tile to focus it.</span>
+        </div>
+      </div>
+
+      <div class="spacer"></div>
+
+      <div id="callArea">
+        <!-- Stage (main video) -->
+        <div id="stageWrap">
+          <video id="stageVideo" autoplay playsinline muted></video>
+
+          <div id="stageOverlay">
+            <div id="stageLabel">On stage: You</div>
+            <div id="stageButtons">
+              <button id="stageFullScreenBtn">Full Screen</button>
+              <button id="stageBackToYouBtn" title="Put your camera back on stage">Stage: You</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tray (thumbnails) -->
+        <div>
+          <div class="row" style="justify-content: space-between;">
+            <div class="pill">Tray</div>
+            <div class="muted">Participants appear here. Click one to make it the stage.</div>
+          </div>
+          <div class="spacer"></div>
+          <div id="tray"></div>
+        </div>
+
+        <!-- Legacy (hidden) -->
+        <div id="videos">
+          <div>
+            <div class="pill">You</div>
+            <video id="localVideo" autoplay playsinline muted></video>
+          </div>
+        </div>
+
+        <!-- Hidden local video element for capture (renderer.js can still use it if desired) -->
+        <video id="localVideo" autoplay playsinline muted style="display:none;"></video>
+      </div>
+    </div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
